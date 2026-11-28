@@ -109,6 +109,27 @@ def salvar_pagamento(cpf):
 
 
 
+def salvar_trancamento(cpf, dias, inicio, fim):
+    conexao = conectar()
+
+    try:
+        cursor = conexao.execute("""
+            UPDATE matriculas
+            SET status = 'Trancada',
+                dias_trancamento = ?,
+                ultimo_trancamento = ?,
+                fim_trancamento = ?
+            WHERE cpf = ?
+        """, (dias, inicio, fim, cpf))
+
+        conexao.commit()
+        return cursor.rowcount > 0
+
+    finally:
+        conexao.close()
+
+
+
 
 def listar_matriculas():
     conexao = conectar()

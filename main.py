@@ -1,4 +1,5 @@
 
+
 from banco import (
     criar_banco,
     salvar_aluno,
@@ -8,8 +9,10 @@ from banco import (
     criar_tabela_matriculas,
     salvar_matricula,
     listar_matriculas,
-    salvar_pagamento
+    salvar_pagamento,
+    salvar_trancamento
 )
+
 
 
 # PROJETO RAUL - ACADEMIA FINIZOLA FITNESS
@@ -372,6 +375,79 @@ def registrar_pagamento(matriculas):
         print("Pagamento cancelado!")
 
     input("\nPressione ENTER para voltar...")
+
+
+
+def trancar_matricula(matriculas):
+    from datetime import date, timedelta
+
+    print("\n--- TRANCAMENTO DE MATRICULA ---")
+
+    if not matriculas:
+        print("Nenhuma matricula cadastrada!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    cpf = input("Digite o CPF do aluno: ").strip()
+
+    matricula = next(
+        (m for m in matriculas if m["cpf"] == cpf),
+        None
+    )
+
+    if matricula is None:
+        print("Matricula nao encontrada!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    if matricula["status"] == "Trancada":
+        print("Esta matricula ja esta trancada!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    hoje = date.today()
+    ultimo = matricula.get("ultimo_trancamento")
+
+    if ultimo:
+        data_anterior = date.fromisoformat(ultimo)
+
+        if (hoje - data_anterior).days < 365:
+            print("Permitido apenas um trancamento por ano!")
+            input("\nPressione ENTER para voltar...")
+            return
+
+    try:
+        dias = int(input("Quantidade de dias (7 a 30): "))
+    except ValueError:
+        print("Digite um numero inteiro valido!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    if dias < 7 or dias > 30:
+        print("O trancamento deve ser entre 7 e 30 dias!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    inicio = hoje.isoformat()
+    fim = (hoje + timedelta(days=dias)).isoformat()
+
+    if salvar_trancamento(cpf, dias, inicio, fim):
+        matricula["status"] = "Trancada"
+        matricula["dias_trancamento"] = dias
+        matricula["ultimo_trancamento"] = inicio
+        matricula["fim_trancamento"] = fim
+
+        print("\nMatricula trancada com sucesso!")
+        print("Aluno:", matricula["aluno"])
+        print("Dias de trancamento:", dias)
+        print("Data de inicio:", inicio)
+        print("Data de retorno:", fim)
+        print("Trancamento salvo no banco de dados!")
+    else:
+        print("Erro ao salvar trancamento!")
+
+    input("\nPressione ENTER para voltar...")
+
 
 
 def main():
