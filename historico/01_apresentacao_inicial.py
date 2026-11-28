@@ -1,0 +1,383 @@
+
+from banco import (
+    criar_banco,
+    salvar_aluno,
+    listar_alunos,
+    salvar_plano,
+    listar_planos,
+    criar_tabela_matriculas,
+    salvar_matricula,
+    listar_matriculas
+)
+
+# PROJETO RAUL - ACADEMIA FINIZOLA FITNESS
+
+def exibir_menu():
+    print("\n================================")
+    print("       ACADEMIA FINIZOLA FITNESS")
+    print("================================")
+    print("1 - Cadastrar aluno")
+    print("2 - Consultar alunos")
+    print("3 - Cadastrar plano")
+    print("4 - Consultar planos")
+    print("5 - Matricular aluno")
+    print("6 - Consultar matrículas")
+    print("7 - Registrar pagamento")
+    print("8 - Trancar matrícula")
+    print("9 - Registrar frequência")
+    print("10 - Consultar frequência")
+    print("11 - Sair")
+
+
+
+
+# CADASTRO DE ALUNOS
+
+def cadastrar_aluno(alunos):
+    print("\n--- CADASTRO DE ALUNO ---")
+
+    nome = input("Digite o nome do aluno: ").strip()
+    cpf = input("Digite o CPF do aluno: ").strip()
+
+    if not nome or not cpf:
+        print("Erro: Nome e CPF são obrigatórios!")
+        return
+
+    if salvar_aluno(nome, cpf):
+        alunos.append({
+            "nome": nome,
+            "cpf": cpf
+        })
+
+        print("\nAluno cadastrado com sucesso!")
+        print("Dados salvos no banco de dados!")
+
+    else:
+        print("Erro: Este CPF já está cadastrado!")
+
+    input("\nPressione ENTER para voltar ao menu...")
+
+
+
+
+# CONSULTA DE ALUNOS
+def consultar_alunos(alunos):
+    print("\n--- LISTA DE ALUNOS ---")
+
+    if not alunos:
+        print("Nenhum aluno cadastrado.")
+    else:
+        for aluno in alunos:
+            print("Nome:", aluno["nome"])
+            print("CPF:", aluno["cpf"])
+            print("----------------------")
+
+    input("\nPressione ENTER para voltar ao menu...")
+
+
+# CADASTRO DE PLANOS
+
+def cadastrar_plano(planos):
+    print("\n--- CADASTRO DE PLANO ---")
+
+    nome = input("Nome do plano: ").strip()
+
+    if not nome:
+        print("Erro: Informe o nome do plano!")
+        return
+
+    for plano in planos:
+        if plano["nome"].lower() == nome.lower():
+            print("Erro: Este plano já está cadastrado!")
+            return
+
+    try:
+        duracao = int(input("Duração em meses: "))
+        valor = float(input("Valor original do plano (R$): ").replace(",", "."))
+        desconto = float(input("Desconto em porcentagem (%): ").replace(",", "."))
+        limite = int(input("Limite de aulas por semana: "))
+
+        if duracao <= 0 or valor <= 0 or limite <= 0:
+            print("Erro: Os valores devem ser maiores que zero!")
+            return
+
+        if desconto < 0 or desconto > 100:
+            print("Erro: O desconto deve estar entre 0 e 100%!")
+            return
+
+    except ValueError:
+        print("Erro: Digite valores numéricos válidos!")
+        return
+
+    valor_final = valor - (valor * desconto / 100)
+
+    plano = {
+        "nome": nome,
+        "duracao": duracao,
+        "valor": valor,
+        "desconto": desconto,
+        "valor_final": valor_final,
+        "limite": limite
+    }
+
+    if salvar_plano(plano):
+        planos.append(plano)
+
+        print("\nPlano cadastrado com sucesso!")
+        print("Plano salvo no banco de dados!")
+        print(f"Valor original: R$ {valor:.2f}")
+        print(f"Desconto: {desconto:.0f}%")
+        print(f"Valor final: R$ {valor_final:.2f}")
+
+    else:
+        print("Erro: Este plano já está cadastrado!")
+
+    input("\nPressione ENTER para voltar ao menu...")
+
+
+
+
+# CONSULTA DE PLANOS
+def consultar_planos(planos):
+    print("\n--- PLANOS DA ACADEMIA ---")
+
+    if not planos:
+        print("Nenhum plano cadastrado.")
+    else:
+        for plano in planos:
+            print("\nPlano:", plano["nome"])
+            print("Duração:", plano["duracao"], "meses")
+            print(f"Valor original: R$ {plano['valor']:.2f}")
+            print("Desconto:", plano["desconto"], "%")
+            print(f"Valor final: R$ {plano['valor_final']:.2f}")
+            print("Aulas por semana:", plano["limite"])
+            print("--------------------------")
+
+    input("\nPressione ENTER para voltar ao menu...")
+
+
+# PROGRAMA PRINCIPAL
+
+
+def matricular_aluno(alunos, planos, matriculas):
+    print("\n--- MATRÍCULA DE ALUNO ---")
+
+    if not alunos:
+        print("Nenhum aluno cadastrado!")
+        return
+
+    if not planos:
+        print("Nenhum plano cadastrado!")
+        return
+
+    cpf = input("Digite o CPF do aluno: ").strip()
+
+    aluno = next(
+        (a for a in alunos if a["cpf"] == cpf),
+        None
+    )
+
+    if aluno is None:
+        print("Erro: Aluno não encontrado!")
+        return
+
+    for matricula in matriculas:
+        if matricula["cpf"] == cpf:
+            print("Erro: Aluno já possui matrícula!")
+            return
+
+    print("\nAluno:", aluno["nome"])
+    print("\n--- PLANOS DISPONÍVEIS ---")
+
+    for i, plano in enumerate(planos, 1):
+        print(f"{i} - {plano['nome']} - R$ {plano['valor_final']:.2f}")
+
+    try:
+        escolha = int(input("Escolha o plano: "))
+
+        if escolha < 1 or escolha > len(planos):
+            print("Erro: Plano inválido!")
+            return
+
+    except ValueError:
+        print("Erro: Digite um número válido!")
+        return
+
+    plano = planos[escolha - 1]
+
+    matricula = {
+        "aluno": aluno["nome"],
+        "cpf": cpf,
+        "plano": plano["nome"],
+        "valor": plano["valor_final"],
+        "status": "Ativa",
+        "pagamento": "Pendente"
+    }
+
+    if salvar_matricula(matricula):
+        matriculas[:] = listar_matriculas()
+
+        print("\nMatrícula realizada com sucesso!")
+        print("Matrícula salva no banco de dados!")
+        print("Aluno:", aluno["nome"])
+        print("Plano:", plano["nome"])
+        print(f"Valor: R$ {plano['valor_final']:.2f}")
+
+    else:
+        print("Erro ao salvar matrícula!")
+
+    input("\nPressione ENTER para voltar ao menu...")
+
+
+
+
+def registrar_frequencia(matriculas, planos):
+    from datetime import date
+
+    print("\n--- REGISTRO DE FREQUÊNCIA ---")
+
+    cpf = input("Digite o CPF do aluno: ").strip()
+
+    for matricula in matriculas:
+        if matricula["cpf"] == cpf:
+
+            if matricula["status"] != "Ativa":
+                print("Erro: Matrícula não está ativa!")
+                break
+
+            if matricula.get("pagamento") != "Pago":
+                print("Erro: Pagamento pendente!")
+                break
+
+            plano = next(
+                (p for p in planos
+                 if p["nome"] == matricula["plano"]),
+                None
+            )
+
+            if plano is None:
+                print("Erro: Plano não encontrado!")
+                break
+
+            hoje = date.today()
+            semana = hoje.isocalendar()[:2]
+
+            if matricula.get("semana") != semana:
+                matricula["semana"] = semana
+                matricula["frequencia"] = 0
+
+            frequencia = matricula.get("frequencia", 0)
+            limite = plano["limite"]
+
+            if frequencia >= limite:
+                print("Erro: Limite semanal de aulas atingido!")
+                break
+
+            matricula["frequencia"] = frequencia + 1
+
+            print("\nFrequência registrada com sucesso!")
+            print("Aluno:", matricula["aluno"])
+            print("Plano:", matricula["plano"])
+            print("Aulas realizadas:", matricula["frequencia"])
+            print("Limite semanal:", limite)
+            print("Aulas restantes:", limite - matricula["frequencia"])
+            break
+
+    else:
+        print("Erro: Matrícula não encontrada!")
+
+    input("\nPressione ENTER para voltar ao menu...")
+
+
+def consultar_frequencia(matriculas, planos):
+    from datetime import date
+
+    print("\n--- CONSULTA DE FREQUÊNCIA ---")
+
+    if not matriculas:
+        print("Nenhuma matrícula cadastrada!")
+
+    else:
+        semana = date.today().isocalendar()[:2]
+
+        for matricula in matriculas:
+
+            plano = next(
+                (p for p in planos
+                 if p["nome"] == matricula["plano"]),
+                None
+            )
+
+            frequencia = 0
+
+            if matricula.get("semana") == semana:
+                frequencia = matricula.get("frequencia", 0)
+
+            print("\nAluno:", matricula["aluno"])
+            print("Plano:", matricula["plano"])
+            print("Status:", matricula["status"])
+            print("Aulas realizadas:", frequencia)
+
+            if plano:
+                print("Limite semanal:", plano["limite"])
+                print("Aulas restantes:", plano["limite"] - frequencia)
+
+            print("-----------------------------")
+
+    input("\nPressione ENTER para voltar ao menu...")
+
+
+
+
+def main():
+    criar_banco()
+    criar_tabela_matriculas()
+    alunos = listar_alunos()
+    planos = listar_planos()
+    matriculas = listar_matriculas()
+
+    while True:
+        exibir_menu()
+
+        opcao = input("Escolha uma opção: ").strip()
+
+        if opcao == "1":
+            cadastrar_aluno(alunos)
+
+        elif opcao == "2":
+            consultar_alunos(alunos)
+
+        elif opcao == "3":
+            cadastrar_plano(planos)
+
+        elif opcao == "4":
+            consultar_planos(planos)
+
+        elif opcao == "5":
+            matricular_aluno(alunos, planos, matriculas)
+
+        elif opcao == "6":
+            consultar_matriculas(matriculas)
+
+        elif opcao == "7":
+            registrar_pagamento(matriculas)
+
+        elif opcao == "8":
+            trancar_matricula(matriculas)
+
+        elif opcao == "9":
+            registrar_frequencia(matriculas, planos)
+
+        elif opcao == "10":
+            consultar_frequencia(matriculas, planos)
+
+        elif opcao == "11":
+            print("Encerrando o sistema...")
+            break
+
+        else:
+            print("Opção inválida! Tente novamente.")
+
+
+if __name__ == "__main__":
+    main()
