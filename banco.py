@@ -90,6 +90,26 @@ def salvar_matricula(matricula):
         conexao.close()
 
 
+
+def salvar_pagamento(cpf):
+    conexao = conectar()
+
+    try:
+        cursor = conexao.execute("""
+            UPDATE matriculas
+            SET pagamento = 'Pago'
+            WHERE cpf = ?
+        """, (cpf,))
+
+        conexao.commit()
+        return cursor.rowcount > 0
+
+    finally:
+        conexao.close()
+
+
+
+
 def listar_matriculas():
     conexao = conectar()
     conexao.row_factory = sqlite3.Row
@@ -187,5 +207,5 @@ if __name__ == "__main__":
     criar_tabela_matriculas()
     print("Banco de dados atualizado com sucesso!")
     print("Tabela de matriculas criada com sucesso!")
-    
+
 

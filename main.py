@@ -7,8 +7,10 @@ from banco import (
     listar_planos,
     criar_tabela_matriculas,
     salvar_matricula,
-    listar_matriculas
+    listar_matriculas,
+    salvar_pagamento
 )
+
 
 # PROJETO RAUL - ACADEMIA FINIZOLA FITNESS
 
@@ -327,6 +329,49 @@ def consultar_frequencia(matriculas, planos):
     input("\nPressione ENTER para voltar ao menu...")
 
 
+
+def registrar_pagamento(matriculas):
+    print("\n--- REGISTRO DE PAGAMENTO ---")
+
+    if not matriculas:
+        print("Nenhuma matricula cadastrada!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    cpf = input("Digite o CPF do aluno: ").strip()
+
+    matricula = next(
+        (m for m in matriculas if m["cpf"] == cpf),
+        None
+    )
+
+    if matricula is None:
+        print("Matricula nao encontrada!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    print("Aluno:", matricula["aluno"])
+    print("Plano:", matricula["plano"])
+    print(f"Valor: R$ {matricula['valor']:.2f}")
+
+    if matricula.get("pagamento") == "Pago":
+        print("Pagamento ja registrado!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    confirmar = input("Confirmar pagamento? (S/N): ").strip().upper()
+
+    if confirmar == "S":
+        if salvar_pagamento(cpf):
+            matricula["pagamento"] = "Pago"
+            print("Pagamento registrado com sucesso!")
+            print("Pagamento salvo no banco de dados!")
+        else:
+            print("Erro ao salvar pagamento!")
+    else:
+        print("Pagamento cancelado!")
+
+    input("\nPressione ENTER para voltar...")
 
 
 def main():
