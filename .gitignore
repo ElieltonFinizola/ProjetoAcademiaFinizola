@@ -1,0 +1,23 @@
+
+# Banco de dados
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Arquivos temporários do Python
+__pycache__/
+*.pyc
+
+# Ambiente virtual
+venv/
+.venv/
+
+# Configurações do VS Code
+.vscode/
+
+# Arquivos do macOS
+.DS_Store
+
+# Informações confidenciais
+.env
