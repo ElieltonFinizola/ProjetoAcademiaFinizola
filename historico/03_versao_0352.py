@@ -1,0 +1,79 @@
+
+
+# PROJETO RAUL - ACADEMIA RAUL FITNESS
+
+def exibir_menu():
+    print("\n================================")
+    print("       ACADEMIA FINIZOLA FITNESS")
+    print("================================")
+    print("1 - Cadastrar aluno")
+    print("2 - Consultar alunos")
+    print("3 - Sair")
+    print("================================")
+
+
+def cadastrar_aluno(alunos):
+    print("\n--- CADASTRO DE ALUNO ---")
+
+    nome = input("Digite o nome do aluno: ")
+    cpf = input("Digite o CPF do aluno: ")
+
+    if not nome.strip() or not cpf.strip():
+        print("Erro: Nome e CPF são obrigatórios!")
+        return
+
+    for aluno in alunos:
+        if aluno["cpf"] == cpf:
+            print("Erro: Este CPF já está cadastrado!")
+            return
+
+    aluno = {
+        "nome": nome,
+        "cpf": cpf
+    }
+
+    alunos.append(aluno)
+
+    print("\nAluno cadastrado com sucesso!")
+
+
+def consultar_alunos(alunos):
+    print("\n--- LISTA DE ALUNOS ---")
+
+    if not alunos:
+        print("Nenhum aluno cadastrado.")
+        return
+
+    for aluno in alunos:
+        print("Nome:", aluno["nome"])
+        print("CPF:", aluno["cpf"])
+        print("----------------------")
+
+
+def main():
+    alunos = []
+
+    while True:
+        exibir_menu()
+
+        opcao = input("Escolha uma opção: ")
+        
+        print("Você escolheu a opção:", opcao)
+
+        if opcao == "1":
+            cadastrar_aluno(alunos)
+
+        elif opcao == "2":
+            consultar_alunos(alunos)
+
+        elif opcao == "3":
+            print("Encerrando o sistema...")
+            break
+
+        else:
+            print("Opção inválida! Tente novamente.")
+
+
+if __name__ == "__main__":
+    main()
+
