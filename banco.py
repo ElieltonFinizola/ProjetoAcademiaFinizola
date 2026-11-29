@@ -130,6 +130,29 @@ def salvar_trancamento(cpf, dias, inicio, fim):
 
 
 
+def reativar_matriculas():
+    from datetime import date
+
+    conexao = conectar()
+    hoje = date.today().isoformat()
+
+    try:
+        cursor = conexao.execute("""
+            UPDATE matriculas
+            SET status = 'Ativa'
+            WHERE status = 'Trancada'
+            AND fim_trancamento IS NOT NULL
+            AND fim_trancamento <= ?
+        """, (hoje,))
+
+        conexao.commit()
+        return cursor.rowcount
+
+    finally:
+        conexao.close()
+
+
+
 
 def listar_matriculas():
     conexao = conectar()

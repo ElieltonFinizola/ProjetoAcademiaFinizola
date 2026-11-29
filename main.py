@@ -1,5 +1,6 @@
 
 
+
 from banco import (
     criar_banco,
     salvar_aluno,
@@ -10,8 +11,10 @@ from banco import (
     salvar_matricula,
     listar_matriculas,
     salvar_pagamento,
-    salvar_trancamento
+    salvar_trancamento,
+    reativar_matriculas
 )
+
 
 
 
@@ -450,15 +453,24 @@ def trancar_matricula(matriculas):
 
 
 
+
 def main():
     criar_banco()
     criar_tabela_matriculas()
+
     alunos = listar_alunos()
     planos = listar_planos()
     matriculas = listar_matriculas()
 
     while True:
+        quantidade = reativar_matriculas()
+
+        if quantidade > 0:
+            matriculas[:] = listar_matriculas()
+            print(f"\n{quantidade} matricula(s) reativada(s) automaticamente!")
+
         exibir_menu()
+
 
         opcao = input("Escolha uma opção: ").strip()
 
