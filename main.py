@@ -1,6 +1,3 @@
-
-
-
 from banco import (
     criar_banco,
     salvar_aluno,
@@ -12,8 +9,11 @@ from banco import (
     listar_matriculas,
     salvar_pagamento,
     salvar_trancamento,
-    reativar_matriculas
+    reativar_matriculas,
+    salvar_frequencia
 )
+
+
 
 
 
@@ -238,7 +238,6 @@ def matricular_aluno(alunos, planos, matriculas):
 
 
 
-
 def registrar_frequencia(matriculas, planos):
     from datetime import date
 
@@ -246,55 +245,68 @@ def registrar_frequencia(matriculas, planos):
 
     cpf = input("Digite o CPF do aluno: ").strip()
 
-    for matricula in matriculas:
-        if matricula["cpf"] == cpf:
+    matricula = next(
+        (m for m in matriculas if m["cpf"] == cpf),
+        None
+    )
 
-            if matricula["status"] != "Ativa":
-                print("Erro: Matrícula não está ativa!")
-                break
-
-            if matricula.get("pagamento") != "Pago":
-                print("Erro: Pagamento pendente!")
-                break
-
-            plano = next(
-                (p for p in planos
-                 if p["nome"] == matricula["plano"]),
-                None
-            )
-
-            if plano is None:
-                print("Erro: Plano não encontrado!")
-                break
-
-            hoje = date.today()
-            semana = hoje.isocalendar()[:2]
-
-            if matricula.get("semana") != semana:
-                matricula["semana"] = semana
-                matricula["frequencia"] = 0
-
-            frequencia = matricula.get("frequencia", 0)
-            limite = plano["limite"]
-
-            if frequencia >= limite:
-                print("Erro: Limite semanal de aulas atingido!")
-                break
-
-            matricula["frequencia"] = frequencia + 1
-
-            print("\nFrequência registrada com sucesso!")
-            print("Aluno:", matricula["aluno"])
-            print("Plano:", matricula["plano"])
-            print("Aulas realizadas:", matricula["frequencia"])
-            print("Limite semanal:", limite)
-            print("Aulas restantes:", limite - matricula["frequencia"])
-            break
-
-    else:
+    if matricula is None:
         print("Erro: Matrícula não encontrada!")
+        input("\nPressione ENTER para voltar...")
+        return
 
-    input("\nPressione ENTER para voltar ao menu...")
+    if matricula["status"] != "Ativa":
+        print("Erro: Matrícula não está ativa!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    if matricula["pagamento"] != "Pago":
+        print("Erro: Pagamento pendente!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    plano = next(
+        (p for p in planos if p["nome"] == matricula["plano"]),
+        None
+    )
+
+    if plano is None:
+        print("Erro: Plano não encontrado!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    ano, numero_semana, _ = date.today().isocalendar()
+    semana = f"{ano}-{numero_semana:02d}"
+
+    if matricula.get("semana") != semana:
+        frequencia = 0
+    else:
+        frequencia = matricula.get("frequencia", 0) or 0
+
+    limite = plano["limite"]
+
+    if frequencia >= limite:
+        print("Erro: Limite semanal de aulas atingido!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    nova_frequencia = frequencia + 1
+
+    if salvar_frequencia(cpf, semana, nova_frequencia):
+        matricula["semana"] = semana
+        matricula["frequencia"] = nova_frequencia
+
+        print("\nFrequência registrada com sucesso!")
+        print("Aluno:", matricula["aluno"])
+        print("Plano:", matricula["plano"])
+        print("Aulas realizadas:", nova_frequencia)
+        print("Limite semanal:", limite)
+        print("Aulas restantes:", limite - nova_frequencia)
+        print("Frequência salva no banco de dados!")
+    else:
+        print("Erro ao salvar frequência!")
+
+    input("\nPressione ENTER para voltar...")
 
 
 def consultar_frequencia(matriculas, planos):
@@ -306,7 +318,10 @@ def consultar_frequencia(matriculas, planos):
         print("Nenhuma matrícula cadastrada!")
 
     else:
-        semana = date.today().isocalendar()[:2]
+        
+        ano, numero_semana, _ = date.today().isocalendar()
+        semana = f"{ano}-{numero_semana:02d}"
+
 
         for matricula in matriculas:
 

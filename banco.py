@@ -153,6 +153,23 @@ def reativar_matriculas():
 
 
 
+def salvar_frequencia(cpf, semana, frequencia):
+    conexao = conectar()
+
+    try:
+        cursor = conexao.execute("""
+            UPDATE matriculas
+            SET semana = ?,
+                frequencia = ?
+            WHERE cpf = ?
+        """, (semana, frequencia, cpf))
+
+        conexao.commit()
+        return cursor.rowcount > 0
+
+    finally:
+        conexao.close()
+
 
 def listar_matriculas():
     conexao = conectar()
