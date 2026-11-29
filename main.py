@@ -468,6 +468,51 @@ def trancar_matricula(matriculas):
 
 
 
+def consultar_matriculas(matriculas):
+    from datetime import date
+
+    print("\n===== CONSULTA DE MATRÍCULAS =====")
+
+    if not matriculas:
+        print("Nenhuma matrícula cadastrada!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    ano, numero_semana, _ = date.today().isocalendar()
+    semana = f"{ano}-{numero_semana:02d}"
+
+    for matricula in matriculas:
+        print("\n" + "-" * 45)
+
+        print("ID da matrícula:", matricula["id"])
+        print("Aluno:", matricula["aluno"])
+        print("CPF:", matricula["cpf"])
+        print("Plano:", matricula["plano"])
+        print(f"Valor: R$ {matricula['valor']:.2f}")
+        print("Status:", matricula["status"])
+        print("Pagamento:", matricula["pagamento"])
+
+        if matricula["status"] == "Trancada":
+            print("Dias de trancamento:",
+                  matricula["dias_trancamento"])
+            print("Data de início:",
+                  matricula["ultimo_trancamento"])
+            print("Data de retorno:",
+                  matricula["fim_trancamento"])
+
+        if matricula.get("semana") == semana:
+            frequencia = matricula.get("frequencia", 0) or 0
+        else:
+            frequencia = 0
+
+        print("Aulas realizadas nesta semana:", frequencia)
+
+    print("\n" + "-" * 45)
+    print("Total de matrículas:", len(matriculas))
+
+    input("\nPressione ENTER para voltar...")
+
+
 
 def main():
     criar_banco()
