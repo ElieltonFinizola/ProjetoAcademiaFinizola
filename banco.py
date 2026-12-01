@@ -33,10 +33,7 @@ def criar_banco():
     """)
 
 
-    conexao.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_matriculas_cpf
-        ON matriculas(cpf)
-    """)
+
 
 
     conexao.commit()
@@ -85,6 +82,11 @@ def criar_tabela_matriculas():
             ALTER TABLE matriculas
             ADD COLUMN data_pagamento TEXT
         """)
+
+    conexao.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_matriculas_cpf
+        ON matriculas(cpf)
+    """)
 
     conexao.commit()
     conexao.close()
@@ -365,6 +367,105 @@ def listar_planos():
 
     conexao.close()
     return resultado
+
+
+def criar_tabela_usuarios():
+    conexao = conectar()
+
+    conexao.execute("""
+        CREATE TABLE IF NOT EXISTS usuarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            login TEXT UNIQUE NOT NULL,
+            senha_hash TEXT NOT NULL,
+            perfil TEXT NOT NULL CHECK (
+                perfil IN ('Administrador', 'Atendente', 'Aluno')
+            ),
+            cpf TEXT UNIQUE,
+            ativo INTEGER NOT NULL DEFAULT 1,
+            FOREIGN KEY (cpf) REFERENCES alunos(cpf)
+        )
+    """)
+
+    conexao.commit()
+    conexao.close()
+
+
+def cadastrar_usuario(nome, login, senha, perfil, cpf=None):
+    from validacoes import validar_senha, gerar_hash_senha
+
+    nome = nome.strip()
+    login = login.strip().lower()
+
+    if not nome or not login:
+        return False
+
+    if not validar_senha(senha):
+        return False
+
+    if perfil not in ("Administrador", "Atendente", "Aluno"):
+        return False
+
+    if perfil == "Aluno" and not cpf:
+        return False
+
+    if perfil != "Aluno":
+        cpf = None
+
+    senha_hash = gerar_hash_senha(senha)
+
+    conexao = conectar()
+    conexao.execute("PRAGMA foreign_keys = ON")
+
+    try:
+        conexao.execute("""
+            INSERT INTO usuarios
+            (nome, login, senha_hash, perfil, cpf)
+            VALUES (?, ?, ?, ?, ?)
+        """, (nome, login, senha_hash, perfil, cpf))
+
+        conexao.commit()
+        return True
+
+    except sqlite3.IntegrityError:
+        return False
+
+    finally:
+        conexao.close()
+
+
+def autenticar_usuario(login, senha):
+    from validacoes import verificar_senha
+
+    login = login.strip().lower()
+
+    conexao = conectar()
+    conexao.row_factory = sqlite3.Row
+
+    try:
+        usuario = conexao.execute("""
+            SELECT * FROM usuarios
+            WHERE login = ? AND ativo = 1
+        """, (login,)).fetchone()
+
+        if usuario is None:
+            return None
+
+        if not verificar_senha(senha, usuario["senha_hash"]):
+            return None
+
+        return {
+            "id": usuario["id"],
+            "nome": usuario["nome"],
+            "login": usuario["login"],
+            "perfil": usuario["perfil"],
+            "cpf": usuario["cpf"]
+        }
+
+    finally:
+        conexao.close()
+
+
 
 
 if __name__ == "__main__":

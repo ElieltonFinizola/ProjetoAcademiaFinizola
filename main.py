@@ -1,5 +1,5 @@
 
-from validacoes import normalizar_cpf, validar_cpf
+from validacoes import normalizar_cpf, validar_cpf, pode_trancar, verificar_permissao
 
 from banco import (
     criar_banco,
@@ -13,7 +13,6 @@ from banco import (
     salvar_pagamento,
     salvar_trancamento,
     reativar_matriculas,
-    salvar_frequencia,
     salvar_frequencia, atualizar_pagamentos_vencidos,
     cadastrar_planos_oficiais
 )
@@ -38,6 +37,8 @@ def exibir_menu():
     print("9 - Registrar frequência")
     print("10 - Consultar frequência")
     print("11 - Sair")
+    print("12 - Cadastrar usuário")
+    print("13 - Minha matrícula")
 
 
 
@@ -128,7 +129,7 @@ def cadastrar_plano(planos):
     if salvar_plano(plano):
         planos[:] = listar_planos()
         print("\nPlano cadastrado com sucesso!")
-        
+
     else:
         print("\nErro: Plano já cadastrado!")
 
@@ -375,7 +376,7 @@ def registrar_pagamento(matriculas):
 
     if confirmar == "S":
         if salvar_pagamento(cpf):
-            matricula["pagamento"] = "Pago"
+            matriculas[:] = listar_matriculas()
             print("Pagamento registrado com sucesso!")
             print("Pagamento salvo no banco de dados!")
         else:
@@ -417,13 +418,12 @@ def trancar_matricula(matriculas):
     hoje = date.today()
     ultimo = matricula.get("ultimo_trancamento")
 
-    if ultimo:
-        data_anterior = date.fromisoformat(ultimo)
+    
+    if not pode_trancar(ultimo, hoje):
+        print("Permitido apenas um trancamento a cada 12 meses!")
+        input("\nPressione ENTER para voltar...")
+        return
 
-        if (hoje - data_anterior).days < 365:
-            print("Permitido apenas um trancamento por ano!")
-            input("\nPressione ENTER para voltar...")
-            return
 
     try:
         dias = int(input("Quantidade de dias (7 a 30): "))
@@ -520,11 +520,127 @@ def consultar_matriculas(matriculas):
     input("\nPressione ENTER para voltar...")
 
 
+def cadastrar_novo_usuario(usuario):
+    from banco import cadastrar_usuario
+    from validacoes import validar_senha
+    from getpass import getpass
+
+    if usuario["perfil"] != "Administrador":
+        print("Acesso negado!")
+        return
+
+    print("\n===== CADASTRO DE USUÁRIOS =====")
+
+    nome = input("Nome completo: ").strip()
+    login = input("Login: ").strip().lower()
+
+    print("\n1 - Administrador")
+    print("2 - Atendente")
+    print("3 - Aluno")
+    print("0 - Voltar")
+
+    escolha = input("Escolha o perfil: ").strip()
+
+    if escolha == "0":
+        return
+
+    perfis = {
+        "1": "Administrador",
+        "2": "Atendente",
+        "3": "Aluno"
+    }
+
+    if escolha not in perfis:
+        print("Erro: Perfil inválido!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    perfil = perfis[escolha]
+    cpf = None
+
+    if perfil == "Aluno":
+        cpf = normalizar_cpf(
+            input("CPF do aluno: ")
+        )
+
+    senha = getpass("Digite a senha: ")
+    confirmar = getpass("Confirme a senha: ")
+
+    if senha != confirmar:
+        print("Erro: As senhas não coincidem!")
+    elif not validar_senha(senha):
+        print("Erro: Senha fora dos requisitos!")
+    elif cadastrar_usuario(nome, login, senha, perfil, cpf):
+        print("\nUsuário cadastrado com sucesso!")
+        print("Nome:", nome)
+        print("Login:", login)
+        print("Perfil:", perfil)
+    else:
+        print("Erro: Dados inválidos ou usuário já cadastrado!")
+
+    input("\nPressione ENTER para voltar...")
+
+
+
+def consultar_minha_matricula(usuario, matriculas):
+    if usuario["perfil"] != "Aluno":
+        print("Acesso negado!")
+        return
+
+    cpf = usuario["cpf"]
+
+    minhas_matriculas = [
+        m for m in matriculas
+        if m["cpf"] == cpf
+    ]
+
+    consultar_matriculas(minhas_matriculas)
+
+
+
+def tela_login():
+    from getpass import getpass
+    from banco import autenticar_usuario
+
+    print("\n====================================")
+    print("     ACADEMIA FINIZOLA FITNESS")
+    print("          ACESSO AO SISTEMA")
+    print("====================================")
+
+    for tentativa in range(3):
+        login = input("\nLogin: ").strip()
+        senha = getpass("Senha: ")
+
+        usuario = autenticar_usuario(login, senha)
+
+        if usuario is not None:
+            print("\nLogin realizado com sucesso!")
+            print("Bem-vindo(a),", usuario["nome"])
+            print("Perfil:", usuario["perfil"])
+            return usuario
+
+        print("\nErro: Login ou senha incorretos!")
+        print("Tentativas restantes:", 2 - tentativa)
+
+    print("\nLimite de tentativas atingido!")
+    return None
+
+
+
 
 def main():
+    from banco import criar_tabela_usuarios
+
     criar_banco()
     criar_tabela_matriculas()
     cadastrar_planos_oficiais()
+    criar_tabela_usuarios()
+
+    usuario = tela_login()
+
+    if usuario is None:
+        return
+
 
     alunos = listar_alunos()
     planos = listar_planos()
@@ -550,6 +666,13 @@ def main():
 
 
         opcao = input("Escolha uma opção: ").strip()
+
+
+        if not verificar_permissao(usuario["perfil"], opcao):
+            print("\nAcesso negado! Opção não autorizada ou inválida.")
+            input("\nPressione ENTER para voltar...")
+            continue
+
 
         if opcao == "1":
             cadastrar_aluno(alunos)
@@ -581,12 +704,21 @@ def main():
         elif opcao == "10":
             consultar_frequencia(matriculas, planos)
 
+        
         elif opcao == "11":
             print("Encerrando o sistema...")
             break
 
+        elif opcao == "12":
+            cadastrar_novo_usuario(usuario)
+
+        elif opcao == "13":
+            consultar_minha_matricula(usuario, matriculas)
+
         else:
             print("Opção inválida! Tente novamente.")
+
+
 
 
 if __name__ == "__main__":
