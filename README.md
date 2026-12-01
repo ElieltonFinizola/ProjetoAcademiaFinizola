@@ -78,26 +78,28 @@ antes da configuração do Git.
 - Realização do primeiro commit.
 - Integração com o GitHub.
 
-## Próximas implementações
+## Execução
 
-- [ ] Persistência dos pagamentos.
-- [ ] Persistência dos trancamentos.
-- [ ] Persistência da frequência.
-- [ ] Validação completa das regras de negócio.
-- [ ] Sistema de login.
-- [ ] Controle de permissões.
-- [ ] Interface gráfica.
-- [ ] Testes funcionais.
-- [ ] Documentação final.
+Requer Python 3.14 (ambiente utilizado pelo estudante). SQLite integra a biblioteca padrão.
 
-## Como executar
+Na primeira instalação, crie a conta administrativa pelo terminal, dentro da pasta do projeto:
 
-No terminal, execute:
+```bash
+python3 -c "from banco import criar_banco, criar_tabela_usuarios, cadastrar_usuario; from getpass import getpass; criar_banco(); criar_tabela_usuarios(); print(cadastrar_usuario('Administrador Geral','admin',getpass('Crie sua senha: '),'Administrador'))"
+python3 main.py
+```
 
-    python3 main.py
+Use o login `admin` e a senha escolhida. Se já possui uma conta, basta executar `python3 main.py`.
 
-## Finalidade
+## Testes
 
-Projeto acadêmico de desenvolvimento de software,
-aplicando conceitos de programação, engenharia de
-software, banco de dados e versionamento.
+```bash
+python3 -m pip install pytest
+python3 -m pytest test_academia.py -v
+```
+
+Resultado da revisão: 32 testes aprovados. O banco de testes é temporário. Não versionar bancos reais nem senhas.
+
+## Escopo acadêmico
+
+Aplicação de terminal com autenticação, permissões, alunos, planos, matrículas, pagamentos, trancamentos e frequência. Os protótipos gráficos e diagramas de classes são modelos conceituais. A documentação descreve também cenários complementares ainda pendentes de verificação específica.
