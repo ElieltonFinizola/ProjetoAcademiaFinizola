@@ -301,7 +301,13 @@ def listar_alunos():
     return resultado
 
 
+
 def salvar_plano(plano):
+    from validacoes import PLANOS_OFICIAIS
+
+    if plano not in PLANOS_OFICIAIS.values():
+        return False
+
     conexao = conectar()
 
     try:
@@ -326,6 +332,15 @@ def salvar_plano(plano):
 
     finally:
         conexao.close()
+
+
+
+def cadastrar_planos_oficiais():
+    from validacoes import PLANOS_OFICIAIS
+
+    for plano in PLANOS_OFICIAIS.values():
+        salvar_plano(plano)
+
 
 
 def listar_planos():

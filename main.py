@@ -14,8 +14,10 @@ from banco import (
     salvar_trancamento,
     reativar_matriculas,
     salvar_frequencia,
-    atualizar_pagamentos_vencidos
+    salvar_frequencia, atualizar_pagamentos_vencidos,
+    cadastrar_planos_oficiais
 )
+
 
 
 
@@ -98,63 +100,39 @@ def consultar_alunos(alunos):
 
 # CADASTRO DE PLANOS
 
+
 def cadastrar_plano(planos):
-    print("\n--- CADASTRO DE PLANO ---")
+    from validacoes import PLANOS_OFICIAIS
 
-    nome = input("Nome do plano: ").strip()
+    print("\n===== CADASTRO DE PLANOS =====")
 
-    if not nome:
-        print("Erro: Informe o nome do plano!")
+    opcoes = list(PLANOS_OFICIAIS.values())
+
+    for i, plano in enumerate(opcoes, start=1):
+        print(f"{i} - {plano['nome']}")
+
+    print("0 - Voltar")
+
+    escolha = input("\nEscolha o plano: ").strip()
+
+    if escolha == "0":
         return
 
-    for plano in planos:
-        if plano["nome"].lower() == nome.lower():
-            print("Erro: Este plano já está cadastrado!")
-            return
-
-    try:
-        duracao = int(input("Duração em meses: "))
-        valor = float(input("Valor original do plano (R$): ").replace(",", "."))
-        desconto = float(input("Desconto em porcentagem (%): ").replace(",", "."))
-        limite = int(input("Limite de aulas por semana: "))
-
-        if duracao <= 0 or valor <= 0 or limite <= 0:
-            print("Erro: Os valores devem ser maiores que zero!")
-            return
-
-        if desconto < 0 or desconto > 100:
-            print("Erro: O desconto deve estar entre 0 e 100%!")
-            return
-
-    except ValueError:
-        print("Erro: Digite valores numéricos válidos!")
+    if escolha not in ("1", "2", "3"):
+        print("Erro: Opção inválida!")
+        input("\nPressione ENTER para voltar...")
         return
 
-    valor_final = valor - (valor * desconto / 100)
-
-    plano = {
-        "nome": nome,
-        "duracao": duracao,
-        "valor": valor,
-        "desconto": desconto,
-        "valor_final": valor_final,
-        "limite": limite
-    }
+    plano = opcoes[int(escolha) - 1].copy()
 
     if salvar_plano(plano):
-        planos.append(plano)
-
+        planos[:] = listar_planos()
         print("\nPlano cadastrado com sucesso!")
-        print("Plano salvo no banco de dados!")
-        print(f"Valor original: R$ {valor:.2f}")
-        print(f"Desconto: {desconto:.0f}%")
-        print(f"Valor final: R$ {valor_final:.2f}")
-
+        
     else:
-        print("Erro: Este plano já está cadastrado!")
+        print("\nErro: Plano já cadastrado!")
 
-    input("\nPressione ENTER para voltar ao menu...")
-
+    input("\nPressione ENTER para voltar...")
 
 
 
@@ -546,10 +524,12 @@ def consultar_matriculas(matriculas):
 def main():
     criar_banco()
     criar_tabela_matriculas()
+    cadastrar_planos_oficiais()
 
     alunos = listar_alunos()
     planos = listar_planos()
     matriculas = listar_matriculas()
+
 
     
     while True:
