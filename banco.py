@@ -32,6 +32,13 @@ def criar_banco():
         )
     """)
 
+
+    conexao.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_matriculas_cpf
+        ON matriculas(cpf)
+    """)
+
+
     conexao.commit()
     conexao.close()
 
