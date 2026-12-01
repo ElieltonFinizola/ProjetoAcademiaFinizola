@@ -1,3 +1,6 @@
+
+from validacoes import normalizar_cpf, validar_cpf
+
 from banco import (
     criar_banco,
     salvar_aluno,
@@ -12,10 +15,6 @@ from banco import (
     reativar_matriculas,
     salvar_frequencia
 )
-
-
-
-
 
 
 # PROJETO RAUL - ACADEMIA FINIZOLA FITNESS
@@ -41,14 +40,27 @@ def exibir_menu():
 
 # CADASTRO DE ALUNOS
 
+
+
 def cadastrar_aluno(alunos):
-    print("\n--- CADASTRO DE ALUNO ---")
+    print("\n===== CADASTRO DE ALUNOS =====")
 
     nome = input("Digite o nome do aluno: ").strip()
-    cpf = input("Digite o CPF do aluno: ").strip()
+    cpf = normalizar_cpf(input("Digite o CPF: "))
 
-    if not nome or not cpf:
-        print("Erro: Nome e CPF são obrigatórios!")
+    if not nome:
+        print("Erro: O nome é obrigatório!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    if not validar_cpf(cpf):
+        print("Erro: CPF inválido!")
+        input("\nPressione ENTER para voltar...")
+        return
+
+    if any(normalizar_cpf(a["cpf"]) == cpf for a in alunos):
+        print("Erro: CPF já cadastrado!")
+        input("\nPressione ENTER para voltar...")
         return
 
     if salvar_aluno(nome, cpf):
@@ -59,11 +71,10 @@ def cadastrar_aluno(alunos):
 
         print("\nAluno cadastrado com sucesso!")
         print("Dados salvos no banco de dados!")
-
     else:
-        print("Erro: Este CPF já está cadastrado!")
+        print("Erro: CPF já cadastrado!")
 
-    input("\nPressione ENTER para voltar ao menu...")
+    input("\nPressione ENTER para voltar...")
 
 
 
@@ -178,7 +189,7 @@ def matricular_aluno(alunos, planos, matriculas):
         print("Nenhum plano cadastrado!")
         return
 
-    cpf = input("Digite o CPF do aluno: ").strip()
+    cpf = normalizar_cpf(input("Digite o CPF do aluno: "))
 
     aluno = next(
         (a for a in alunos if a["cpf"] == cpf),
@@ -243,7 +254,7 @@ def registrar_frequencia(matriculas, planos):
 
     print("\n--- REGISTRO DE FREQUÊNCIA ---")
 
-    cpf = input("Digite o CPF do aluno: ").strip()
+    cpf = normalizar_cpf(input("Digite o CPF do aluno: "))
 
     matricula = next(
         (m for m in matriculas if m["cpf"] == cpf),
@@ -359,7 +370,7 @@ def registrar_pagamento(matriculas):
         input("\nPressione ENTER para voltar...")
         return
 
-    cpf = input("Digite o CPF do aluno: ").strip()
+    cpf = normalizar_cpf(input("Digite o CPF do aluno: "))
 
     matricula = next(
         (m for m in matriculas if m["cpf"] == cpf),
@@ -406,7 +417,7 @@ def trancar_matricula(matriculas):
         input("\nPressione ENTER para voltar...")
         return
 
-    cpf = input("Digite o CPF do aluno: ").strip()
+    cpf = normalizar_cpf(input("Digite o CPF do aluno: "))
 
     matricula = next(
         (m for m in matriculas if m["cpf"] == cpf),
