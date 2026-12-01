@@ -13,8 +13,10 @@ from banco import (
     salvar_pagamento,
     salvar_trancamento,
     reativar_matriculas,
-    salvar_frequencia
+    salvar_frequencia,
+    atualizar_pagamentos_vencidos
 )
+
 
 
 # PROJETO RAUL - ACADEMIA FINIZOLA FITNESS
@@ -501,7 +503,23 @@ def consultar_matriculas(matriculas):
         print("Plano:", matricula["plano"])
         print(f"Valor: R$ {matricula['valor']:.2f}")
         print("Status:", matricula["status"])
-        print("Pagamento:", matricula["pagamento"])
+        
+        vencimento = matricula.get("data_vencimento")
+        situacao = matricula["pagamento"]
+
+        if situacao == "Pendente" and vencimento:
+            if date.fromisoformat(vencimento) < date.today():
+                situacao = "Vencido"
+
+        print("Pagamento:", situacao)
+
+
+        print("Data do pagamento:",
+              matricula.get("data_pagamento") or "Não informada")
+
+        print("Próximo vencimento:",
+              matricula.get("data_vencimento") or "Não definido")
+
 
         if matricula["status"] == "Trancada":
             print("Dias de trancamento:",
@@ -533,14 +551,22 @@ def main():
     planos = listar_planos()
     matriculas = listar_matriculas()
 
+    
     while True:
         quantidade = reativar_matriculas()
+        vencidos = atualizar_pagamentos_vencidos()
+
+        if quantidade > 0 or vencidos > 0:
+            matriculas[:] = listar_matriculas()
 
         if quantidade > 0:
-            matriculas[:] = listar_matriculas()
             print(f"\n{quantidade} matricula(s) reativada(s) automaticamente!")
 
+        if vencidos > 0:
+            print(f"\n{vencidos} pagamento(s) vencido(s) identificado(s)!")
+
         exibir_menu()
+
 
 
         opcao = input("Escolha uma opção: ").strip()

@@ -24,3 +24,20 @@ def validar_cpf(cpf):
             return False
 
     return True
+
+
+def calcular_vencimento(data_base, meses):
+    from datetime import date
+    from calendar import monthrange
+
+    mes = data_base.month - 1 + meses
+    ano = data_base.year + mes // 12
+    mes = mes % 12 + 1
+
+    dia = min(
+        data_base.day,
+        monthrange(ano, mes)[1]
+    )
+
+    return date(ano, mes, dia)
+

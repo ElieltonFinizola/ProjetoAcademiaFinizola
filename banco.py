@@ -37,6 +37,7 @@ def criar_banco():
 
 
 
+
 def criar_tabela_matriculas():
     conexao = conectar()
 
@@ -54,30 +55,56 @@ def criar_tabela_matriculas():
             fim_trancamento TEXT,
             semana TEXT,
             frequencia INTEGER DEFAULT 0,
+            data_vencimento TEXT,
+            data_pagamento TEXT,
             FOREIGN KEY (cpf) REFERENCES alunos(cpf),
             FOREIGN KEY (plano) REFERENCES planos(nome)
         )
     """)
 
+    colunas = [
+        coluna[1] for coluna in
+        conexao.execute("PRAGMA table_info(matriculas)")
+    ]
+
+    if "data_vencimento" not in colunas:
+        conexao.execute("""
+            ALTER TABLE matriculas
+            ADD COLUMN data_vencimento TEXT
+        """)
+
+    if "data_pagamento" not in colunas:
+        conexao.execute("""
+            ALTER TABLE matriculas
+            ADD COLUMN data_pagamento TEXT
+        """)
+
     conexao.commit()
     conexao.close()
 
 
+
+
 def salvar_matricula(matricula):
+    from datetime import date
+
     conexao = conectar()
     conexao.execute("PRAGMA foreign_keys = ON")
+
+    data_vencimento = date.today().isoformat()
 
     try:
         conexao.execute("""
             INSERT INTO matriculas
-            (aluno, cpf, plano, valor, status)
-            VALUES (?, ?, ?, ?, ?)
+            (aluno, cpf, plano, valor, status, data_vencimento)
+            VALUES (?, ?, ?, ?, ?, ?)
         """, (
             matricula["aluno"],
             matricula["cpf"],
             matricula["plano"],
             matricula["valor"],
-            matricula["status"]
+            matricula["status"],
+            data_vencimento
         ))
 
         conexao.commit()
@@ -90,22 +117,77 @@ def salvar_matricula(matricula):
         conexao.close()
 
 
+def atualizar_pagamentos_vencidos():
+    from datetime import date
 
-def salvar_pagamento(cpf):
     conexao = conectar()
+    hoje = date.today().isoformat()
 
     try:
         cursor = conexao.execute("""
             UPDATE matriculas
-            SET pagamento = 'Pago'
+            SET pagamento = 'Pendente'
+            WHERE pagamento = 'Pago'
+            AND data_vencimento IS NOT NULL
+            AND data_vencimento < ?
+        """, (hoje,))
+
+        conexao.commit()
+        return cursor.rowcount
+
+    finally:
+        conexao.close()
+
+
+
+
+def salvar_pagamento(cpf):
+    from datetime import date
+    from validacoes import calcular_vencimento
+
+    conexao = conectar()
+    hoje = date.today()
+
+    try:
+        registro = conexao.execute("""
+            SELECT planos.duracao, matriculas.data_vencimento
+            FROM matriculas
+            JOIN planos ON matriculas.plano = planos.nome
+            WHERE matriculas.cpf = ?
+        """, (cpf,)).fetchone()
+
+        if registro is None:
+            return False
+
+        duracao = registro[0]
+        data_base = hoje
+
+        if registro[1]:
+            vencimento_atual = date.fromisoformat(registro[1])
+            data_base = max(hoje, vencimento_atual)
+
+        proximo_vencimento = calcular_vencimento(
+            data_base, duracao
+        )
+
+        cursor = conexao.execute("""
+            UPDATE matriculas
+            SET pagamento = 'Pago',
+                data_pagamento = ?,
+                data_vencimento = ?
             WHERE cpf = ?
-        """, (cpf,))
+        """, (
+            hoje.isoformat(),
+            proximo_vencimento.isoformat(),
+            cpf
+        ))
 
         conexao.commit()
         return cursor.rowcount > 0
 
     finally:
         conexao.close()
+
 
 
 
